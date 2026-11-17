@@ -84,6 +84,11 @@ function OrderDetail() {
               <div className="flex-1 min-w-0">
                 <Link to={`/product/${i.product}`} className="font-medium text-slate-800 hover:text-sky-600 line-clamp-1">{i.name}</Link>
                 <p className="text-sm text-slate-500">{formatPrice(i.price)} × {i.quantity}</p>
+                {order.status === 'delivered' && (
+                  <Link to={`/product/${i.product}`} className="inline-block mt-2 text-sm text-sky-600 hover:underline">
+                    Review product
+                  </Link>
+                )}
               </div>
               <p className="font-semibold">{formatPrice(i.price * i.quantity)}</p>
             </li>

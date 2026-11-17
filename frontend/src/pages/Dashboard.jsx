@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getStats, getAllOrders, updateOrderStatus } from '../api/adminApi'
+import { Star } from 'lucide-react'
+import { getStats, getAllOrders, updateOrderStatus, getAllReviews, updateReviewStatus, deleteReview } from '../api/adminApi'
 import { getAllProducts, createProduct, updateProduct, deleteProduct } from '../api/productsApi'
 import { getErrorMessage } from '../api/apiClient'
 import { useToast } from '../context/ToastContext'
@@ -7,7 +8,7 @@ import Spinner from '../components/Spinner'
 import StatusBadge from '../components/StatusBadge'
 import { formatDate, formatPrice } from '../utils/format'
 
-const TABS = ['overview', 'products', 'orders']
+const TABS = ['overview', 'products', 'orders', 'reviews']
 const STATUSES = ['placed', 'processing', 'shipped', 'delivered', 'cancelled']
 const inputCls = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100'
 
@@ -32,6 +33,7 @@ function Dashboard() {
         {tab === 'overview' && <Overview />}
         {tab === 'products' && <Products />}
         {tab === 'orders' && <Orders />}
+        {tab === 'reviews' && <Reviews />}
       </div>
     </div>
   )
@@ -291,6 +293,105 @@ function Orders() {
               })}
             </tbody>
           </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* ---------------- Reviews ---------------- */
+function ReviewStars({ rating }) {
+  return (
+    <span className="inline-flex items-center gap-0.5" aria-label={`${rating} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((star) => (
+        <Star key={star} size={15} className={star <= rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'} />
+      ))}
+    </span>
+  )
+}
+
+function Reviews() {
+  const { toast } = useToast()
+  const [reviews, setReviews] = useState(null)
+  const [filter, setFilter] = useState('pending')
+
+  useEffect(() => {
+    setReviews(null)
+    getAllReviews(filter).then(setReviews).catch((e) => toast(getErrorMessage(e), 'error'))
+  }, [filter, toast])
+
+  const changeStatus = async (review, status) => {
+    try {
+      const updated = await updateReviewStatus(review._id, status)
+      setReviews((list) => filter === 'all' || updated.status === filter
+        ? list.map((item) => (item._id === updated._id ? updated : item))
+        : list.filter((item) => item._id !== updated._id))
+      toast(`Review ${status}`)
+    } catch (err) {
+      toast(getErrorMessage(err), 'error')
+    }
+  }
+
+  const remove = async (review) => {
+    if (!window.confirm('Delete this review?')) return
+    try {
+      await deleteReview(review._id)
+      setReviews((list) => list.filter((item) => item._id !== review._id))
+      toast('Review deleted')
+    } catch (err) {
+      toast(getErrorMessage(err), 'error')
+    }
+  }
+
+  return (
+    <div>
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
+        <p className="text-sm text-slate-500">Moderate customer reviews before they appear publicly.</p>
+        <select value={filter} onChange={(e) => setFilter(e.target.value)} className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white">
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+          <option value="all">All reviews</option>
+        </select>
+      </div>
+
+      {!reviews ? <Spinner /> : reviews.length === 0 ? (
+        <p className="text-sm text-slate-500">No reviews found.</p>
+      ) : (
+        <div className="space-y-3">
+          {reviews.map((review) => (
+            <article key={review._id} className="bg-white border border-slate-200 rounded-xl p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="font-semibold text-slate-800">{review.product?.name || 'Deleted product'}</p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    {review.user?.name || 'Deleted user'}{review.user?.email ? ` · ${review.user.email}` : ''}
+                    {' · '}{formatDate(review.createdAt)}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <ReviewStars rating={review.rating} />
+                  <StatusBadge value={review.status} />
+                </div>
+              </div>
+              <p className="mt-3 text-sm text-slate-600 whitespace-pre-wrap">{review.comment}</p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                {review.status !== 'approved' && (
+                  <button onClick={() => changeStatus(review, 'approved')} className="text-sm text-emerald-600 hover:underline">
+                    Approve
+                  </button>
+                )}
+                {review.status !== 'rejected' && (
+                  <button onClick={() => changeStatus(review, 'rejected')} className="text-sm text-amber-600 hover:underline">
+                    Reject
+                  </button>
+                )}
+                <button onClick={() => remove(review)} className="text-sm text-red-500 hover:underline">
+                  Delete
+                </button>
+              </div>
+            </article>
+          ))}
         </div>
       )}
     </div>
