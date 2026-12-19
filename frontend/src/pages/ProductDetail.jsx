@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Star } from "lucide-react";
 import { createProductReview, getProductById, getProductReviews } from "../api/productsApi";
 import { getErrorMessage } from "../api/apiClient";
@@ -24,6 +24,8 @@ function ProductDetail() {
   const { addToCart } = useCart();
   const { isLoggedin } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [product, setProduct] = useState(null);
   const [reviews, setReviews] = useState(null);
   const [qty, setQty] = useState(1);
@@ -53,6 +55,17 @@ function ProductDetail() {
   if (!product) return <Spinner />;
 
   const outOfStock = product.stock <= 0;
+  const handleAddToCart = () => {
+    if (!isLoggedin) {
+      navigate("/login-required", {
+        state: { from: { pathname: location.pathname, search: location.search, hash: location.hash } },
+      });
+      return;
+    }
+
+    addToCart(product._id, qty);
+  };
+
   const submitReview = async (event) => {
     event.preventDefault();
     setSubmittingReview(true);
@@ -99,7 +112,7 @@ function ProductDetail() {
             </div>
             <button
               disabled={outOfStock}
-              onClick={() => addToCart(product._id, qty)}
+              onClick={handleAddToCart}
               className="flex-1 bg-sky-500 hover:bg-sky-600 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-medium py-2.5 rounded-lg transition shadow-md shadow-sky-100"
             >
               Add to Cart
@@ -150,7 +163,13 @@ function ProductDetail() {
           </form>
         ) : (
           <p className="mt-4 text-sm text-slate-500">
-            <Link to="/login" className="text-sky-600 hover:underline">Log in</Link> to write a review.
+            <Link
+              to="/login-required"
+              state={{ from: { pathname: location.pathname, search: location.search, hash: location.hash } }}
+              className="text-sky-600 hover:underline"
+            >
+              Log in
+            </Link> to write a review.
           </p>
         )}
 

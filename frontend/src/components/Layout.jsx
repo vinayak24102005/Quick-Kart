@@ -1,11 +1,15 @@
-import { Outlet, Navigate } from "react-router-dom";
+import { Outlet, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from '../context/AuthContext'
 import Slidebar from "./Slidebar";
 
 const Layout = () => {
   const { isLoggedin } = useAuth();
+  const location = useLocation();
+  const isPublicPage = location.pathname === "/" || location.pathname.startsWith("/product/");
 
-  if (!isLoggedin) return <Navigate to="/login" replace />;
+  if (!isLoggedin && !isPublicPage) {
+    return <Navigate to="/login-required" state={{ from: location }} replace />;
+  }
 
   return (
     <>

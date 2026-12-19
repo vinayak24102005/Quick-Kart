@@ -1,10 +1,25 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
+import { useAuth } from "../context/AuthContext";
 import { formatPrice } from "../utils/format";
 
 export function ProductCard({ product }) {
   const { addToCart } = useCart();
+  const { isLoggedin } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const outOfStock = product.stock <= 0;
+
+  const handleAddToCart = () => {
+    if (!isLoggedin) {
+      navigate("/login-required", {
+        state: { from: { pathname: location.pathname, search: location.search, hash: location.hash } },
+      });
+      return;
+    }
+
+    addToCart(product._id, 1);
+  };
 
   function truncateByCharacters(text, maxChars = 75) {
     if (!text) return '';
@@ -56,7 +71,7 @@ export function ProductCard({ product }) {
           <button
             type="button"
             disabled={outOfStock}
-            onClick={() => addToCart(product._id, 1)}
+            onClick={handleAddToCart}
             className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all duration-200 shadow-sm active:scale-95 focus:outline-none focus:ring-2 focus:ring-blue-500/50 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white disabled:bg-slate-300 disabled:cursor-not-allowed disabled:active:scale-100"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

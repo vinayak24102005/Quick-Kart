@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import './App.css'
 
 import Login from './pages/Login'
@@ -14,6 +14,9 @@ import MyOrders from './pages/MyOrders'
 import OrderDetail from './pages/OrderDetail'
 import Settings from './pages/Settings'
 import Dashboard from './pages/Dashboard'
+import AccessDenied from './pages/AccessDenied'
+import NotFound from './pages/NotFound'
+import LoginRequired from './pages/LoginRequired'
 
 function App() {
   return (
@@ -22,8 +25,10 @@ function App() {
         {/* No Sidebar */}
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/access-denied" element={<AccessDenied />} />
+        <Route path="/login-required" element={<LoginRequired />} />
 
-        {/* Sidebar Layout (requires login) */}
+        {/* Sidebar layout: product browsing is public; account features require login */}
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
           <Route path="/product/:id" element={<ProductDetail />} />
@@ -43,7 +48,7 @@ function App() {
           />
         </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   )
